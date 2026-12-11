@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+release/
+src/secrets.h
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db

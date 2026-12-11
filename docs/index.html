@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ESP32-C3 Eye of Sauron — 1-Click Web Flasher</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root { --bg:#080506; --card:#140d0c; --bd:#3a1d12; --acc:#ff7b00; --txt:#f4ece6; --dim:#b39b8d; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:radial-gradient(circle at 50% 0%,#2b0d04 0%,var(--bg) 65%); color:var(--txt); min-height:100vh; padding:28px 16px; }
+    .wrap { max-width:780px; margin:0 auto; }
+    .hero { text-align:center; padding:24px 16px 28px; }
+    .hero img.eye { width:210px; height:210px; border-radius:50%; box-shadow:0 0 48px rgba(255,95,0,.55); border:3px solid #4d1900; margin-bottom:16px; }
+    h1 { margin:0 0 10px; font-size:2rem; background:linear-gradient(90deg,#ffd27d,#ff6a00,#ff2a00); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    p.sub { margin:0 auto 22px; max-width:600px; color:var(--dim); line-height:1.55; font-size:1.02rem; }
+    .card { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:22px; margin-bottom:18px; box-shadow:0 12px 32px rgba(0,0,0,.45); }
+    .flash-box { display:flex; flex-direction:column; align-items:center; gap:14px; padding:12px 0; }
+    .install-btn { background:linear-gradient(135deg,#ff8800,#d92b00); color:#fff; border:0; border-radius:12px; padding:14px 30px; font-size:1.08rem; font-weight:700; cursor:pointer; box-shadow:0 6px 24px rgba(255,90,0,.45); }
+    .install-btn:hover { filter:brightness(1.1); }
+    .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:12px; }
+    .step { background:#1d1210; border:1px solid #381e14; border-radius:12px; padding:14px; font-size:.9rem; line-height:1.45; }
+    .step b { color:#ffaa55; display:block; margin-bottom:4px; }
+    img.wiring { width:100%; border-radius:12px; border:1px solid var(--bd); margin-top:10px; }
+    a { color:#ff9e44; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .links { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:10px; font-weight:600; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img class="eye" src="sauron_preview.gif" alt="Eye of Sauron animated preview">
+    <h1>ESP32-C3 Eye of Sauron &amp; Smart Hub</h1>
+    <p class="sub">
+      30+ FPS procedural flaming Eye of Sauron for the 1.28&quot; GC9A01 round IPS display — featuring 6 morphing fire palettes, 4 morphing pupil shapes, 8 cinematic LotR choreographies, smartphone live touchpad, Night Sleep Mode, and live ADS-B aircraft radar + weather station.
+    </p>
+    <div class="card flash-box">
+      <div style="font-weight:700;color:#ffc278">⚡ 1-Click Browser Install (Chrome / Edge / Opera — no IDE needed!)</div>
+      <esp-web-install-button manifest="manifest.json">
+        <button class="install-btn" slot="activate">🔥 Flash Firmware via USB</button>
+        <span slot="unsupported" style="color:#ff8080">Web Serial requires Chrome, Edge, or Opera on Desktop.</span>
+      </esp-web-install-button>
+      <div style="font-size:.83rem;color:var(--dim)">Connect your ESP32-C3 SuperMini via USB-C and click the button above.</div>
+    </div>
+    <div class="links">
+      <a href="https://github.com/michame78/esp32-sauron-eye">⭐ GitHub Repository &amp; Source Code</a>
+      <span>•</span>
+      <a href="firmware/SauronEye_C3_FullFlash_0x0.bin" download>⬇️ Full Flash .BIN (0x0)</a>
+      <span>•</span>
+      <a href="https://github.com/michame78/esp32-sauron-eye/releases">📦 Releases &amp; Web OTA .BIN</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;color:#ffaa55;font-size:1.15rem">🚀 Quick Setup in 3 Steps</h2>
+    <div class="steps">
+      <div class="step"><b>1. Wire 7 Pins (3.3V!)</b>Connect GC9A01 to ESP32-C3 SuperMini using the diagram below. Power VCC strictly from <code>3V3</code>.</div>
+      <div class="step"><b>2. Flash in Browser</b>Click <em>Flash Firmware via USB</em> above. The fiery eye wakes up immediately after flashing!</div>
+      <div class="step"><b>3. Connect Wi-Fi</b>Join the <code>Sauron-Eye</code> Wi-Fi hotspot and open <code>http://192.168.4.1</code> to control the eye &amp; connect your home Wi-Fi.</div>
+    </div>
+    <img class="wiring" src="wiring.svg" alt="ESP32-C3 to GC9A01 Wiring Diagram">
+  </div>
+</div>
+</body>
+</html>
