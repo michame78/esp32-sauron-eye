@@ -87,11 +87,17 @@ static void netWorkerTask(void* param) {
         bool doAll = forceNetPoll;
         if (doAll) forceNetPoll = false;
 
-        // Pause heavy mbedTLS handshakes while dedicated Eye of Sauron mode is active!
+#if CONFIG_FREERTOS_UNICORE
+        // On single-core ESP32-C3, pause heavy mbedTLS handshakes while dedicated Eye of Sauron mode is active!
+        // On dual-core ESP32-S3, netWorker runs on Core 0 so Core 1 renders 45+ FPS uninterrupted.
         if (!doAll && curMode == MODE_SAURON && autoCycleS == 0) {
             vTaskDelay(pdMS_TO_TICKS(300));
             continue;
         }
+#else
+        (void)curMode;
+        (void)autoCycleS;
+#endif
 
         // 1. Weather poll (on boot, force refresh, or every 10 minutes)
         if (doAll || lastWeatherMs == 0 || (now - lastWeatherMs >= 600000UL)) {
@@ -129,7 +135,7 @@ static void netWorkerTask(void* param) {
 void setup() {
     Serial.begin(115200);
     delay(350);
-    Serial.println("\n=== ESP32-C3 Smart Hub v2 ===");
+    Serial.printf("\n=== %s Smart Hub v2 ===\n", ESP.getChipModel());
 
     dataMutex = xSemaphoreCreateMutex();
     loadRadarConfig(radarCfg);
@@ -219,7 +225,11 @@ void setup() {
                     onConfigChanged, onForceRefresh, onOtaStatus);
 
     if (wifiOk) {
+#if CONFIG_FREERTOS_UNICORE
         xTaskCreate(netWorkerTask, "netWorker", 10240, nullptr, 1, nullptr);
+#else
+        xTaskCreatePinnedToCore(netWorkerTask, "netWorker", 10240, nullptr, 1, nullptr, 0);
+#endif
     }
 
     lastCycleMs = millis();

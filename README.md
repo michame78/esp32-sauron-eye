@@ -2,15 +2,15 @@
 
 <img src="docs/sauron_preview.gif" width="220" height="220" alt="ESP32-C3 Eye of Sauron live procedural animation" style="border-radius:50%" />
 
-# 🔥 ESP32-C3 Eye of Sauron & Smart Radar Hub
+# 🔥 ESP32-C3 & ESP32-S3 Eye of Sauron & Smart Radar Hub
 
-**30+ FPS procedural flaming Eye of Sauron (plus 5-in-1 Live ADS-B Aircraft Radar & Weather Hub) on a \$2 ESP32-C3 SuperMini + 1.28" GC9A01 240×240 round IPS display — No SD card, no PSRAM, no FPU required.**
+**30–45+ FPS procedural flaming Eye of Sauron (plus 5-in-1 Live ADS-B Aircraft Radar & Weather Hub) for ESP32-C3, ESP32-S3, and Waveshare ESP32-S3-LCD-1.28 + 1.28" GC9A01 240×240 round IPS display — No SD card or PSRAM required.**
 
 [![1-Click Web Flasher](https://img.shields.io/badge/%E2%9A%A1_1--Click_Web_Flasher-Flash_in_Browser-ff6a00?style=for-the-badge)](https://michame78.github.io/esp32-sauron-eye/)
 [![Download Latest Release](https://img.shields.io/github/v/release/michame78/esp32-sauron-eye?style=for-the-badge&color=d92b00&label=Release_.BIN)](https://github.com/michame78/esp32-sauron-eye/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 
-[![MCU](https://img.shields.io/badge/MCU-ESP32--C3_RISC--V_160MHz-0284c7?style=flat-square)](#hardware--wiring)
+[![MCU](https://img.shields.io/badge/MCU-ESP32--C3_%7C_ESP32--S3-0284c7?style=flat-square)](#hardware--wiring)
 [![Display](https://img.shields.io/badge/Display-GC9A01_1.28%22_240x240_IPS-f97316?style=flat-square)](#hardware--wiring)
 [![Frame Rate](https://img.shields.io/badge/Performance-30%2B_FPS_Ping--Pong_DMA-eab308?style=flat-square)](#how-it-hits-30-fps-on-an-fpu-less-esp32-c3)
 [![PlatformIO](https://img.shields.io/badge/Build-PlatformIO_%2F_Arduino-8b5cf6?style=flat-square)](#build-from-source-platformio)
@@ -57,26 +57,37 @@ Most round-display "eyeball" projects play back pre-rendered MJPEG/GIF loops fro
 
 ## ⚡ 1-Click Browser Installation (No IDE Required!)
 
-Have an **ESP32-C3 SuperMini** wired to a **1.28" GC9A01** round display? Plug it into USB-C and flash directly from Chrome, Edge, or Opera:
+Have an **ESP32-C3**, **ESP32-S3** (SuperMini / Zero / DevKitC-1), or an all-in-one **Waveshare ESP32-S3-LCD-1.28**? Plug it into USB-C and flash directly from Chrome, Edge, or Opera — the Web Flasher **auto-detects `ESP32-C3` vs `ESP32-S3`**:
 
 👉 **[Open 1-Click Web Flasher (`https://michame78.github.io/esp32-sauron-eye/`)](https://michame78.github.io/esp32-sauron-eye/)**
 
 Or download prebuilt binaries from [**GitHub Releases**](https://github.com/michame78/esp32-sauron-eye/releases):
-- `SauronEye_C3_FullFlash_0x0.bin` — Full merged flash image (flash at offset `0x0000` on a blank ESP32-C3 via `esptool.py` or ESP Web Flasher).
-- `SauronEye_C3_WebOTA.bin` — App image for wireless browser updates via the built-in **Web OTA** card.
+- **ESP32-C3 (`esp32c3_round`):**
+  - `SauronEye_C3_FullFlash_0x0.bin` *(full merged image at `0x0000`)*
+  - `SauronEye_C3_WebOTA.bin` *(wireless browser update)*
+- **ESP32-S3 + External GC9A01 (`esp32s3_round` — S3 Zero / SuperMini / DevKitC-1):**
+  - `SauronEye_S3_FullFlash_0x0.bin` *(full merged image at `0x0000`, compatible with 4 MB / 8 MB / 16 MB Flash)*
+  - `SauronEye_S3_WebOTA.bin` *(wireless browser update)*
+- **Waveshare ESP32-S3-LCD-1.28 / Touch-LCD-1.28 All-in-One (`esp32s3_waveshare_128`):**
+  - `SauronEye_S3_Waveshare128_FullFlash_0x0.bin` *(full merged image at `0x0000`)*
+  - `SauronEye_S3_Waveshare128_WebOTA.bin` *(wireless browser update)*
 
 ```bash
-# Manual flash via esptool.py:
+# Manual flash via esptool.py (ESP32-C3 or ESP32-S3):
 esptool.py --chip esp32c3 --port COM12 write_flash 0x0 SauronEye_C3_FullFlash_0x0.bin
+esptool.py --chip esp32s3 --port COM14 write_flash 0x0 SauronEye_S3_FullFlash_0x0.bin
 ```
 
 ---
 
 ## 🔌 Hardware & Wiring
 
-**Total BOM cost: ~\$5–\$7 USD**
-- **MCU:** `ESP32-C3 SuperMini` *(4 MB Flash, USB-C)*
-- **Display:** `1.28" Round IPS TFT LCD (240×240, GC9A01 driver, SPI)` — works with both the round PCB and square 4-hole PCB variants!
+**Supported Boards:**
+1. **`ESP32-C3 SuperMini`** + `1.28" GC9A01` *(single-core 160 MHz RISC-V — ~30+ FPS)*
+2. **`ESP32-S3 SuperMini / ESP32-S3-Zero / ESP32-S3-DevKitC-1`** + `1.28" GC9A01` *(dual-core 240 MHz LX7 + hardware FPU, Core 0 Wi-Fi/TLS + Core 1 rendering — ~45+ FPS)*
+3. **`Waveshare ESP32-S3-LCD-1.28` / `Touch-LCD-1.28`** *(all-in-one metal-bezel round display — zero wiring needed!)*
+
+### Option A: ESP32-C3 SuperMini ↔ GC9A01
 
 <p align="center">
   <img src="docs/wiring.svg" width="100%" alt="ESP32-C3 SuperMini to GC9A01 1.28 Round Display Wiring Diagram" />
@@ -86,12 +97,28 @@ esptool.py --chip esp32c3 --port COM12 write_flash 0x0 SauronEye_C3_FullFlash_0x
 | :--- | :--- | :--- |
 | **`VCC`** | **`3V3`** | ⚠️ **Strictly 3.3V!** *(Do NOT connect to 5V)* |
 | **`GND`** | **`GND`** | Common Ground |
-| **`SCL`** *(SCK / CLK)* | **`GPIO 4`** | Hardware SPI2 Clock (80 MHz) |
+| **`SCL`** *(SCK / CLK)* | **`GPIO 4`** | Hardware SPI2 Clock |
 | **`SDA`** *(MOSI / DIN)* | **`GPIO 3`** | Hardware SPI2 MOSI |
 | **`RES`** *(RST)* | **`GPIO 0`** | Display Hardware Reset |
 | **`DC`** *(RS)* | **`GPIO 10`** | Data / Command Select |
 | **`CS`** | **`GPIO 1`** | Chip Select |
-| **`BLK`** *(if present on 8-pin)* | **`3V3`** *(or floating)* | Backlight (on 7-pin boards hardwired on PCB) |
+
+### Option B: ESP32-S3 (Zero / SuperMini / DevKitC-1) ↔ GC9A01
+
+<p align="center">
+  <img src="docs/wiring_s3.svg" width="100%" alt="ESP32-S3 to GC9A01 1.28 Round Display Wiring Diagram" />
+</p>
+
+| GC9A01 Display Pin | ESP32-S3 Pin (`esp32s3_round`) | Waveshare S3-LCD-1.28 (`esp32s3_waveshare_128`) | Function |
+| :--- | :--- | :--- | :--- |
+| **`VCC`** | **`3V3`** | *Built-in* | ⚠️ **Strictly 3.3V!** |
+| **`GND`** | **`GND`** | *Built-in* | Common Ground |
+| **`SCL`** *(SCK)* | **`GPIO 12`** | `GPIO 10` *(internal)* | Hardware FSPI Clock |
+| **`SDA`** *(MOSI)* | **`GPIO 11`** | `GPIO 11` *(internal)* | Hardware FSPI MOSI |
+| **`CS`** | **`GPIO 10`** | `GPIO 9` *(internal)* | Chip Select |
+| **`DC`** | **`GPIO 9`** | `GPIO 8` *(internal)* | Data / Command Select |
+| **`RES`** *(RST)* | **`GPIO 14`** | `GPIO 14` *(internal)* | Display Hardware Reset |
+| **`BLK`** *(optional)* | **`GPIO 13`** *(optional)* | `GPIO 2` *(internal PWM)* | PWM Backlight (0% off in Black Sleep!) |
 
 > [!IMPORTANT]
 > **Hardware tip for 7-pin GC9A01 modules:** Because the LED backlight is hardwired to `3.3V` and the IPS panel uses color inversion (`INVON`), sending `SLPIN (0x10)` or `DISPOFF (0x28)` disables crystal drive and turns the entire screen bright white! Our Night Sleep Mode intentionally keeps the IPS matrix active and drives pure `0x0000` black pixels while throttling CPU refresh to `20 Hz` (`delay(50)`), delivering deep black darkness and cool idle temperatures.
@@ -129,21 +156,24 @@ cd esp32-sauron-eye
 
 # Optional: copy src/secrets.h.example to src/secrets.h if you want pre-baked Wi-Fi
 # (otherwise just connect to the "Sauron-Eye" hotspot -> http://192.168.4.1 after flashing!)
-pio run -t upload
+# Build & upload for your target board:
+pio run -e esp32c3_round -t upload          # ESP32-C3 SuperMini + GC9A01
+pio run -e esp32s3_round -t upload          # ESP32-S3 Zero / SuperMini / DevKitC + GC9A01
+pio run -e esp32s3_waveshare_128 -t upload  # All-in-One Waveshare ESP32-S3-LCD-1.28
 ```
 
 ---
 
 ## 🇨🇿 Český přehled a rychlý start
 
-Kompletní firmware **Sauronova oka (~30+ FPS)** a chytrého **5v1 ADS-B leteckého radaru a meteostanice** pro levný čip **ESP32-C3 SuperMini** a kulatý 1.28" IPS displej **GC9A01 (240×240)**.
+Kompletní firmware **Sauronova oka (~30+ FPS na ESP32-C3, ~45+ FPS dvoujádrově na ESP32-S3)** a chytrého **5v1 ADS-B leteckého radaru a meteostanice** pro **ESP32-C3 SuperMini**, **ESP32-S3 (Zero / SuperMini / DevKitC)** i hotovou kulatou desku **Waveshare ESP32-S3-LCD-1.28** s displejem **GC9A01 (240×240)**.
 
 ### Co všechno umí:
 - **🎲 Plynulé náhodné střídání všeho:** Automaticky a plynule prolíná **všech 6 barev ohně** (Mordor, Nazgûl fialová, Modrý plamen, Nekromant zelená, Krvavá láva, Zlatý Maiar), **4 tvary zorničky** (kočičí čepel, dračí kosočtverec, žiletka, démonický ovál), **5 základních nálad** a **8 filmových scén** (*Vidím tě!, Maják Barad-dûr, Dvojitý záškub, Tep Prstenu, Otřes Hory osudu, Dračí škleb, Hypnóza Palantíru, Záchvat vzteku*).
 - **📱 Živý touchpad v mobilu / PC:** Otevři IP adresu oka v prohlížeči a táhni prstem po virtuálním oku — fyzické oko okamžitě sleduje tvůj prst.
 - **🌙 Noční spánek (`22:00 – 07:00`):** Automatické vypnutí do **černého spánku** nebo **dřímajícího uhlíku (10 % žár)** přes noc + tlačítko *Uspat / Probudit teď*. Funguje přes internetový čas (NTP) i offline synchronizací času z mobilu.
 - **📶 Nastavení Wi-Fi bez programování:** Při prvním spuštění vytvoří Wi-Fi síť **`Sauron-Eye`** -> otevři **`http://192.168.4.1`**, vyber svou domácí 2.4 GHz Wi-Fi ze skeneru a ulož.
-- **⚡ Nahrání na 1 kliknutí z prohlížeče:** Připoj ESP32-C3 přes USB-C, otevři **[Web Flasher](https://michame78.github.io/esp32-sauron-eye/)** v Chrome nebo Edge a klikni na **Flash Firmware via USB**.
+- **⚡ Nahrání na 1 kliknutí z prohlížeče (automaticky pozná ESP32-C3 i ESP32-S3!):** Připoj desku přes USB-C, otevři **[Web Flasher](https://michame78.github.io/esp32-sauron-eye/)** v Chrome nebo Edge a klikni na **Flash Firmware via USB**.
 
 ---
 

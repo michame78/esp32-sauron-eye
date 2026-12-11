@@ -1,6 +1,6 @@
 {
-  "name": "ESP32-C3 Eye of Sauron & Smart Radar Hub",
-  "version": "2.0.0",
+  "name": "Eye of Sauron & Smart Radar Hub (ESP32-C3 & ESP32-S3)",
+  "version": "2.1.0",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": true,
   "builds": [
@@ -9,6 +9,15 @@
       "parts": [
         {
           "path": "firmware/SauronEye_C3_FullFlash_0x0.bin",
+          "offset": 0
+        }
+      ]
+    },
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "firmware/SauronEye_S3_FullFlash_0x0.bin",
           "offset": 0
         }
       ]

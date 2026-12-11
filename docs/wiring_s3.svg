@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" font-family="Segoe UI, Inter, system-ui, sans-serif">
+  <defs>
+    <radialGradient id="eyeFireS3" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8b0"/>
+      <stop offset="28%" stop-color="#ffb300"/>
+      <stop offset="62%" stop-color="#e63900"/>
+      <stop offset="88%" stop-color="#4d0300"/>
+      <stop offset="100%" stop-color="#0d0102"/>
+    </radialGradient>
+    <linearGradient id="bgGradS3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f17"/>
+      <stop offset="100%" stop-color="#140a08"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="820" height="420" rx="18" fill="url(#bgGradS3)" stroke="#332018" stroke-width="2"/>
+  <text x="410" y="36" text-anchor="middle" fill="#ff9e44" font-size="20" font-weight="700">ESP32-S3 (SuperMini / Zero / DevKitC) ↔ 1.28&quot; GC9A01 (240×240 IPS)</text>
+  <text x="410" y="58" text-anchor="middle" fill="#90a4b8" font-size="13">Dual-Core 240 MHz + Hardware FPU • Dedicated Core 0 Wi-Fi/TLS + Core 1 Ping-Pong DMA (~45+ FPS)</text>
+
+  <!-- ESP32-S3 Board -->
+  <rect x="65" y="92" width="220" height="285" rx="14" fill="#172030" stroke="#3b5278" stroke-width="2"/>
+  <rect x="140" y="79" width="70" height="24" rx="4" fill="#8c9bae" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="175" y="95" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">USB-C</text>
+  <rect x="128" y="162" width="94" height="90" rx="6" fill="#0d131d" stroke="#475569" stroke-width="1.5"/>
+  <text x="175" y="202" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700">ESP32-S3</text>
+  <text x="175" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">2× 240MHz LX7 + FPU</text>
+  <text x="175" y="362" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">ESP32-S3 Zero / SuperMini</text>
+
+  <!-- Pin pads on ESP32-S3 -->
+  <g font-size="12" font-weight="700">
+    <circle cx="270" cy="118" r="6" fill="#ef4444"/><text x="255" y="122" text-anchor="end" fill="#fca5a5">3V3</text>
+    <circle cx="270" cy="148" r="6" fill="#64748b"/><text x="255" y="152" text-anchor="end" fill="#cbd5e1">GND</text>
+    <circle cx="270" cy="178" r="6" fill="#facc15"/><text x="255" y="182" text-anchor="end" fill="#fef08a">GPIO 12</text>
+    <circle cx="270" cy="208" r="6" fill="#22c55e"/><text x="255" y="212" text-anchor="end" fill="#86efac">GPIO 11</text>
+    <circle cx="270" cy="238" r="6" fill="#a855f7"/><text x="255" y="242" text-anchor="end" fill="#d8b4fe">GPIO 14</text>
+    <circle cx="270" cy="268" r="6" fill="#06b6d4"/><text x="255" y="272" text-anchor="end" fill="#67e8f9">GPIO 9</text>
+    <circle cx="270" cy="298" r="6" fill="#f97316"/><text x="255" y="302" text-anchor="end" fill="#fdba74">GPIO 10</text>
+    <circle cx="270" cy="328" r="6" fill="#ec4899"/><text x="255" y="332" text-anchor="end" fill="#f9a8d4">GPIO 13</text>
+  </g>
+
+  <!-- GC9A01 Round Display Module -->
+  <rect x="525" y="92" width="235" height="285" rx="18" fill="#132238" stroke="#3b5278" stroke-width="2"/>
+  <circle cx="672" cy="218" r="72" fill="url(#eyeFireS3)" stroke="#2b1208" stroke-width="4"/>
+  <ellipse cx="672" cy="218" rx="8" ry="50" fill="#050101"/>
+  <ellipse cx="672" cy="218" rx="11" ry="53" fill="none" stroke="#fff3a1" stroke-width="1.5" opacity="0.75"/>
+  <text x="642" y="362" text-anchor="middle" fill="#ff9e44" font-size="14" font-weight="700">GC9A01 1.28&quot; IPS</text>
+
+  <!-- Pin pads on GC9A01 -->
+  <g font-size="12" font-weight="700">
+    <circle cx="540" cy="118" r="6" fill="#ef4444"/><text x="555" y="122" fill="#fca5a5">VCC (3.3V!)</text>
+    <circle cx="540" cy="148" r="6" fill="#64748b"/><text x="555" y="152" fill="#cbd5e1">GND</text>
+    <circle cx="540" cy="178" r="6" fill="#facc15"/><text x="555" y="182" fill="#fef08a">SCL (SCK)</text>
+    <circle cx="540" cy="208" r="6" fill="#22c55e"/><text x="555" y="212" fill="#86efac">SDA (MOSI)</text>
+    <circle cx="540" cy="238" r="6" fill="#a855f7"/><text x="555" y="242" fill="#d8b4fe">RES (RST)</text>
+    <circle cx="540" cy="268" r="6" fill="#06b6d4"/><text x="555" y="272" fill="#67e8f9">DC</text>
+    <circle cx="540" cy="298" r="6" fill="#f97316"/><text x="555" y="302" fill="#fdba74">CS</text>
+    <circle cx="540" cy="328" r="6" fill="#ec4899"/><text x="555" y="332" fill="#f9a8d4">BLK (opt.)</text>
+  </g>
+
+  <!-- Connecting Wires -->
+  <g fill="none" stroke-width="3.2" stroke-linecap="round">
+    <line x1="276" y1="118" x2="534" y2="118" stroke="#ef4444"/>
+    <line x1="276" y1="148" x2="534" y2="148" stroke="#94a3b8"/>
+    <line x1="276" y1="178" x2="534" y2="178" stroke="#facc15"/>
+    <line x1="276" y1="208" x2="534" y2="208" stroke="#22c55e"/>
+    <line x1="276" y1="238" x2="534" y2="238" stroke="#a855f7"/>
+    <line x1="276" y1="268" x2="534" y2="268" stroke="#06b6d4"/>
+    <line x1="276" y1="298" x2="534" y2="298" stroke="#f97316"/>
+    <line x1="276" y1="328" x2="534" y2="328" stroke="#ec4899" stroke-dasharray="6 5"/>
+  </g>
+
+  <!-- Wire Labels -->
+  <g font-size="11" fill="#cbd5e1" text-anchor="middle">
+    <rect x="355" y="106" width="102" height="18" rx="4" fill="#0b0f17" opacity="0.88"/>
+    <text x="406" y="119" fill="#fca5a5">3.3V Power</text>
+    <rect x="355" y="166" width="102" height="18" rx="4" fill="#0b0f17" opacity="0.88"/>
+    <text x="406" y="179" fill="#fef08a">FSPI Clock</text>
+    <rect x="355" y="196" width="102" height="18" rx="4" fill="#0b0f17" opacity="0.88"/>
+    <text x="406" y="209" fill="#86efac">FSPI MOSI</text>
+    <rect x="342" y="316" width="128" height="18" rx="4" fill="#0b0f17" opacity="0.88"/>
+    <text x="406" y="329" fill="#f9a8d4">PWM Backlight (8-pin)</text>
+  </g>
+</svg>

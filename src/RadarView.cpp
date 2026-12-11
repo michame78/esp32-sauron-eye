@@ -67,6 +67,7 @@ bool RadarView::init(LGFX_C3_Round& tft) {
     _tft = &tft;
     _tft->init();
     _tft->setRotation(0);
+    _tft->setBrightness(255);
     _tft->fillScreen(COL_BG);
 
     _strip.setPsram(false);
@@ -229,6 +230,7 @@ void RadarView::renderBlackSleep() {
         _tft->startWrite();
         _tft->fillScreen(0x0000);
         _tft->endWrite();
+        _tft->setBrightness(0); // Turns off physical backlight LED when PIN_TFT_BL >= 0 (e.g. ESP32-S3 / Waveshare)
         _blackPainted = true;
     }
 }
@@ -242,7 +244,10 @@ void RadarView::renderFrame(const RadarConfig& cfg, const AdsbState& adsb,
         renderBlackSleep();
         return;
     }
-    _blackPainted = false;
+    if (_blackPainted) {
+        _tft->setBrightness(255);
+        _blackPainted = false;
+    }
 
     uint8_t effBright = cfg.brightnessPct;
     if (sleeping && cfg.sleepStyle == 1) {

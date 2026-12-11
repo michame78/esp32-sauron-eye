@@ -11,7 +11,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ESP32-C3 Smart Hub v2</title>
+<title>ESP32 Smart Hub v2</title>
 <style>
   :root { --bg:#060e16; --card:#0d1a26; --card2:#122334; --bd:#1d3549; --acc:#00e5ff; --acc2:#38e54d; --txt:#eaf4fc; --dim:#84a2b8; }
   * { box-sizing:border-box; }
@@ -58,7 +58,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <div class="wrap">
   <div class="card">
     <div class="hdr">
-      <h1>ESP32-C3 Kulatý Smart Hub v2</h1>
+      <h1 id="hubTitle">ESP32 Kulatý Smart Hub v2</h1>
       <span class="badge" id="meta">Načítání...</span>
     </div>
     <div class="modes">
@@ -388,7 +388,7 @@ async function forceRefresh() {
   setTimeout(loadStatus, 1200);
 }
 async function rebootEsp() {
-  if (!confirm('Opravdu restartovat ESP32-C3?')) return;
+  if (!confirm('Opravdu restartovat ESP32?')) return;
   await fetch('/api/reboot', { method:'POST' });
 }
 async function scanWifi() {
@@ -421,6 +421,10 @@ async function loadStatus() {
   try {
     const r = await fetch('/api/status');
     const d = await r.json();
+    if (d.chip) {
+      document.getElementById('hubTitle').textContent = d.chip + ' Kulatý Smart Hub v2';
+      document.title = d.chip + ' Smart Hub v2';
+    }
     const upM = Math.floor(d.uptimeS / 60), upH = Math.floor(upM / 60);
     const upTxt = upH > 0 ? `${upH}h ${upM%60}m` : `${upM}m ${d.uptimeS%60}s`;
     document.getElementById('meta').textContent =
@@ -600,6 +604,7 @@ void WebPortal::handleRoot() {
 
 void WebPortal::handleStatus() {
     JsonDocument doc;
+    doc["chip"]     = ESP.getChipModel();
     doc["freeHeap"] = ESP.getFreeHeap();
     doc["rssi"]     = WiFi.RSSI();
     doc["cpuTempC"] = temperatureRead();
