@@ -180,10 +180,15 @@ void setup() {
     bool wifiOk = false;
     bool hasSavedCustom = (radarCfg.wifiSsid[0] != '\0');
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false); // Keep radio awake so ARP & HTTP requests never time out!
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+    WiFi.setTxPower(WIFI_POWER_15dBm);
+#endif
     WiFi.persistent(true);
     WiFi.setAutoReconnect(true);
 
     String targetSsid = hasSavedCustom ? String(radarCfg.wifiSsid) : WiFi.SSID();
+    Serial.printf("[WIFI] Target SSID='%s' (custom=%d)\n", targetSsid.c_str(), hasSavedCustom ? 1 : 0);
     if (targetSsid.length() > 0) {
         char sub[36];
         snprintf(sub, sizeof(sub), "WiFi: %s", targetSsid.c_str());
@@ -195,10 +200,13 @@ void setup() {
             WiFi.begin();
         }
         uint32_t t0 = millis();
-        while (WiFi.status() != WL_CONNECTED && (millis() - t0 < 11000UL)) {
+        while (WiFi.status() != WL_CONNECTED && (millis() - t0 < 15000UL)) {
             delay(150);
         }
         wifiOk = (WiFi.status() == WL_CONNECTED);
+        if (!wifiOk) {
+            Serial.printf("[WIFI] Connect failed, status=%d\n", (int)WiFi.status());
+        }
     }
 
     if (wifiOk) {

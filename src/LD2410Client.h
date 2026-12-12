@@ -3,11 +3,13 @@
 #include <Arduino.h>
 
 // Default UART pins for HLK-LD2410B (24 GHz mmWave presence & distance radar, 256000 baud, 3.3V UART logic, 5V VCC!)
+// NOTE on ESP32-C3: Avoid GPIO20/21 (ROM UART0) because LD2410B continuous 256k baud traffic disrupts USB flashing!
+// Use clean non-strapping GPIOs: GPIO5 (RX) & GPIO6 (TX) on ESP32-C3; GPIO4 (RX) & GPIO5 (TX) on ESP32-S3.
 #ifndef PIN_LD2410_RX
   #if defined(CONFIG_IDF_TARGET_ESP32S3)
     #define PIN_LD2410_RX 4
   #else
-    #define PIN_LD2410_RX 20
+    #define PIN_LD2410_RX 5
   #endif
 #endif
 
@@ -15,7 +17,7 @@
   #if defined(CONFIG_IDF_TARGET_ESP32S3)
     #define PIN_LD2410_TX 5
   #else
-    #define PIN_LD2410_TX 21
+    #define PIN_LD2410_TX 6
   #endif
 #endif
 
@@ -43,7 +45,7 @@ public:
 
 private:
     LD2410State _st;
-    uint8_t     _buf[64];
+    uint8_t     _buf[128];
     size_t      _len = 0;
     bool        _started = false;
 

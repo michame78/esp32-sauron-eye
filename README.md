@@ -129,8 +129,8 @@ Works invisibly **behind 3D-printed PLA/PETG walls** — auto-detected over UART
 | :--- | :--- | :--- | :--- |
 | **`VCC` (5V)** | **`5V`** *(VBUS)* | **`5V`** *(VBUS)* | ⚠️ Requires **5V** power *(UART pins are 3.3V-safe)* |
 | **`GND`** | **`GND`** | **`GND`** | Common Ground |
-| **`TX`** | **`GPIO 20`** *(RX)* | **`GPIO 4`** *(RX)* | Radar TX → ESP32 RX |
-| **`RX`** | **`GPIO 21`** *(TX)* | **`GPIO 5`** *(TX)* | Radar RX → ESP32 TX |
+| **`TX`** | **`GPIO 5`** *(RX)* | **`GPIO 4`** *(RX)* | Radar TX → ESP32 RX |
+| **`RX`** | **`GPIO 6`** *(TX)* | **`GPIO 5`** *(TX)* | Radar RX → ESP32 TX |
 
 > [!IMPORTANT]
 > **Hardware tip for 7-pin GC9A01 modules:** Because the LED backlight is hardwired to `3.3V` and the IPS panel uses color inversion (`INVON`), sending `SLPIN (0x10)` or `DISPOFF (0x28)` disables crystal drive and turns the entire screen bright white! Our Night Sleep Mode intentionally keeps the IPS matrix active and drives pure `0x0000` black pixels while throttling CPU refresh to `20 Hz` (`delay(50)`), delivering deep black darkness and cool idle temperatures.

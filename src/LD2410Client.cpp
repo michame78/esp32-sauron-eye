@@ -2,7 +2,7 @@
 
 void LD2410Client::begin(int rxPin, int txPin) {
     if (rxPin < 0 || txPin < 0) return;
-    Serial1.setRxBufferSize(256);
+    Serial1.setRxBufferSize(1024);
     Serial1.begin(256000, SERIAL_8N1, rxPin, txPin);
     _started = true;
     Serial.printf("[LD2410] UART1 listening @ 256000 baud (RX=GPIO%d, TX=GPIO%d)\n", rxPin, txPin);
@@ -12,7 +12,7 @@ void LD2410Client::poll() {
     if (!_started) return;
 
     uint32_t now = millis();
-    int budget = 96; // Cap per-frame work so rendering never stalls
+    int budget = 512; // Drain full UART RX buffer cleanly without stalling 30+ FPS rendering
     while (Serial1.available() > 0 && budget-- > 0) {
         uint8_t b = (uint8_t)Serial1.read();
         if (_len < sizeof(_buf)) {
@@ -31,8 +31,8 @@ void LD2410Client::poll() {
         }
     }
 
-    // Mark disconnected if no valid frames received for > 4 seconds
-    if (_st.connected && (now - _st.lastFrameMs > 4000UL)) {
+    // Mark disconnected if no valid frames received for > 6 seconds
+    if (_st.connected && (now - _st.lastFrameMs > 6000UL)) {
         _st.connected  = false;
         _st.present    = false;
         _st.moving     = false;
@@ -41,9 +41,10 @@ void LD2410Client::poll() {
 }
 
 void LD2410Client::parseBuffer() {
-    // Locate header F4 F3 F2 F1 in _buf[0.._len-1]
+    // Search BACKWARDS from the F8 F7 F6 F5 footer for the nearest F4 F3 F2 F1 header!
+    // This makes frame recovery 100% immune to any earlier dropped/noisy UART byte.
     int hdr = -1;
-    for (int i = 0; i <= (int)_len - 14; ++i) {
+    for (int i = (int)_len - 18; i >= 0; --i) {
         if (_buf[i] == 0xF4 && _buf[i + 1] == 0xF3 &&
             _buf[i + 2] == 0xF2 && _buf[i + 3] == 0xF1) {
             hdr = i;

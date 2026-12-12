@@ -1,6 +1,6 @@
 {
   "name": "Eye of Sauron & Smart Hub (Waveshare ESP32-S3-LCD-1.28)",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": true,
   "builds": [
