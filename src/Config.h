@@ -58,6 +58,13 @@ struct RadarConfig {
     uint8_t  agilityPct    = 100;       // 30..200 %
     bool     sauronClock   = false;     // Subtle HH:MM overlay at bottom rim
 
+    // HLK-LD2410B 24 GHz mmWave Radar Presence & Eye Alarm
+    bool     ldReact       = true;      // Eye reacts dynamically to distance & motion
+    bool     ldAutoSleep   = true;      // Auto-sleep when room empty, wake on presence
+    uint16_t ldIdleS       = 120;       // Seconds of empty room before sleeping (15..1800)
+    bool     ldAlarm       = false;     // "Eye Alarm" strobe & alert on motion detection
+    uint16_t ldAlarmCm     = 180;       // Alarm trigger range in cm (30..500)
+
     // Built-in Wi-Fi credentials (empty = launches "Sauron-Eye" AP at 192.168.4.1 for easy Web setup)
     char     wifiSsid[33]  = DEFAULT_WIFI_SSID;
     char     wifiPass[65]  = DEFAULT_WIFI_PASS;
@@ -101,6 +108,11 @@ inline void loadRadarConfig(RadarConfig& cfg) {
         cfg.pupilScalePct = constrain(prefs.getUChar("sPupSc", cfg.pupilScalePct), (uint8_t)50, (uint8_t)180);
         cfg.agilityPct    = constrain(prefs.getUChar("sAgil", cfg.agilityPct), (uint8_t)30, (uint8_t)200);
         cfg.sauronClock   = prefs.getBool("sClk", cfg.sauronClock);
+        cfg.ldReact       = prefs.getBool("ldRct", cfg.ldReact);
+        cfg.ldAutoSleep   = prefs.getBool("ldSlp", cfg.ldAutoSleep);
+        cfg.ldIdleS       = constrain(prefs.getUShort("ldIdl", cfg.ldIdleS), (uint16_t)15, (uint16_t)1800);
+        cfg.ldAlarm       = prefs.getBool("ldAlm", cfg.ldAlarm);
+        cfg.ldAlarmCm     = constrain(prefs.getUShort("ldACm", cfg.ldAlarmCm), (uint16_t)30, (uint16_t)500);
         String ss = prefs.getString("wSsid", cfg.wifiSsid);
         String pw = prefs.getString("wPass", cfg.wifiPass);
         if (ss.length() > 0) {
@@ -141,6 +153,11 @@ inline void saveRadarConfig(const RadarConfig& cfg) {
         prefs.putUChar("sPupSc", cfg.pupilScalePct);
         prefs.putUChar("sAgil", cfg.agilityPct);
         prefs.putBool("sClk", cfg.sauronClock);
+        prefs.putBool("ldRct", cfg.ldReact);
+        prefs.putBool("ldSlp", cfg.ldAutoSleep);
+        prefs.putUShort("ldIdl", cfg.ldIdleS);
+        prefs.putBool("ldAlm", cfg.ldAlarm);
+        prefs.putUShort("ldACm", cfg.ldAlarmCm);
         prefs.putString("wSsid", cfg.wifiSsid);
         prefs.putString("wPass", cfg.wifiPass);
         prefs.end();

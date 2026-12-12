@@ -10,6 +10,7 @@
 #include "AdsbClient.h"
 #include "Config.h"
 #include "DisplayConfig.h"
+#include "LD2410Client.h"
 #include "RadarView.h"
 #include "WeatherClient.h"
 #include "WebPortal.h"
@@ -19,6 +20,7 @@ static RadarView         radarView;
 static RadarConfig       radarCfg;
 static AdsbState         adsbState;
 static WeatherState      weatherState;
+static LD2410Client      ld2410;
 static WebPortal         webPortal;
 static SemaphoreHandle_t dataMutex = nullptr;
 
@@ -221,6 +223,8 @@ void setup() {
         delay(1600);
     }
 
+    ld2410.begin();
+    webPortal.setLD2410(&ld2410.state());
     webPortal.begin(radarCfg, adsbState, weatherState, dataMutex,
                     onConfigChanged, onForceRefresh, onOtaStatus);
 
@@ -275,6 +279,10 @@ void loop() {
             localtime_r(&ep, &cachedTm);
         }
     }
+
+    // Non-blocking 24 GHz mmWave radar polling (< 30 us) & Eye Alarm / Presence update
+    ld2410.poll();
+    RadarView::sauronUpdateRadar(cfgSnap, ld2410.state(), hasValidTime ? &cachedTm : nullptr);
 
     int sleepOvr = 0;
     bool sleeping = RadarView::isCurrentlySleeping(cfgSnap, hasValidTime ? &cachedTm : nullptr, sleepOvr);

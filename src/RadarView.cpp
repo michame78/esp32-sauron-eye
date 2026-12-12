@@ -222,6 +222,7 @@ void RadarView::drawJetSilhouette(int16_t px, int16_t py, float trackDeg, float 
 
 static uint32_t s_accCpuUs = 0;
 static uint32_t s_accDmaUs = 0;
+static volatile bool s_alarmActive = false;
 
 void RadarView::renderBlackSleep() {
     if (!_tft) return;
@@ -267,7 +268,21 @@ void RadarView::renderFrame(const RadarConfig& cfg, const AdsbState& adsb,
             lgfx::LGFX_Sprite& sp = (bufIdx == 0 || !_stripBOk) ? _strip : _stripB;
             uint32_t tc = micros();
             drawSauronStrip(y0, (uint16_t*)sp.getBuffer()); // Runs in parallel with previous strip's DMA!
-            if (cfg.sauronClock && !sleeping && tmNow && y0 == 200) {
+            if (s_alarmActive && (y0 == 0 || y0 == 200)) {
+                bool flash = ((millis() / 180U) & 1U) != 0;
+                uint16_t ringCol = flash ? COL_RED : COL_TEXT_HI;
+                sp.drawCircle(CX, CY - y0, 117, ringCol);
+                sp.drawCircle(CX, CY - y0, 115, ringCol);
+                if (y0 == 200) {
+                    sp.setFont(&fonts::Font2);
+                    sp.setTextSize(1);
+                    sp.setTextDatum(lgfx::middle_center);
+                    sp.setTextColor(0x0000);
+                    sp.drawString("! ALARM !", CX + 1, 221 - y0);
+                    sp.setTextColor(ringCol);
+                    sp.drawString("! ALARM !", CX, 220 - y0);
+                }
+            } else if (cfg.sauronClock && !sleeping && tmNow && y0 == 200) {
                 char hm[8];
                 snprintf(hm, sizeof(hm), "%02d:%02d", tmNow->tm_hour, tmNow->tm_min);
                 sp.setFont(&fonts::Font2);
@@ -930,6 +945,81 @@ static int               s_lastSchedState = -1;
 static uint32_t          s_nextDirectorMs = 9000;
 static int               s_lastAutoScene  = -1;
 
+// HLK-LD2410B 24 GHz mmWave Radar live interaction & Eye Alarm state
+static bool              s_ldConnected    = false;
+static bool              s_ldPresent      = false;
+static bool              s_ldPrevPresent  = false;
+static bool              s_ldMoving       = false;
+static uint16_t          s_ldDistCm       = 0;
+static uint8_t           s_ldMoveEnergy   = 0;
+static uint32_t          s_ldLastPresMs   = 0;
+static volatile uint32_t s_alarmUntilMs   = 0;
+static uint32_t          s_alarmCount     = 0;
+static char              s_lastAlarmStr[16] = "—";
+
+static void startCinematicAction(int act, uint32_t now);
+
+void RadarView::sauronTriggerAlarm(bool active, const struct tm* tmNow) {
+    uint32_t now = millis();
+    if (active) {
+        if (!s_alarmActive) {
+            s_alarmCount++;
+            if (tmNow) {
+                snprintf(s_lastAlarmStr, sizeof(s_lastAlarmStr), "%02d:%02d:%02d",
+                         tmNow->tm_hour, tmNow->tm_min, tmNow->tm_sec);
+            } else {
+                snprintf(s_lastAlarmStr, sizeof(s_lastAlarmStr), "po %lus", (unsigned long)(now / 1000UL));
+            }
+        }
+        s_alarmActive  = true;
+        s_alarmUntilMs = now + 10000UL; // 10 seconds siren burst (extends while motion continues)
+        s_tempWakeUntilMs = now + 45000UL;
+    } else {
+        s_alarmActive  = false;
+        s_alarmUntilMs = 0;
+    }
+}
+
+void RadarView::sauronGetAlarmInfo(bool& outActive, uint32_t& outCount, const char*& outLastTime) {
+    outActive   = s_alarmActive;
+    outCount    = s_alarmCount;
+    outLastTime = s_lastAlarmStr;
+}
+
+void RadarView::sauronUpdateRadar(const RadarConfig& cfg, const LD2410State& ld, const struct tm* tmNow) {
+    uint32_t now = millis();
+    s_ldConnected  = ld.connected;
+    s_ldPresent    = ld.present;
+    s_ldMoving     = ld.moving;
+    s_ldDistCm     = ld.detectDistCm;
+    s_ldMoveEnergy = ld.moveEnergy;
+    if (ld.present) s_ldLastPresMs = now;
+
+    // Expire alarm when timer finishes
+    if (s_alarmActive && (int32_t)(now - s_alarmUntilMs) >= 0) {
+        s_alarmActive = false;
+    }
+
+    if (!ld.connected) {
+        s_ldPrevPresent = false;
+        return;
+    }
+
+    // 1. Eye Alarm trigger on motion within configured range
+    if (cfg.ldAlarm && ld.moving && ld.moveEnergy >= 35 &&
+        ld.detectDistCm > 0 && ld.detectDistCm <= cfg.ldAlarmCm) {
+        sauronTriggerAlarm(true, tmNow);
+    }
+
+    // 2. Wake-up "I See You!" reaction when someone enters an empty room
+    if (ld.present && !s_ldPrevPresent && cfg.ldReact && !s_alarmActive) {
+        if (s_activeAction == 0) {
+            startCinematicAction(1, now); // "Vidim te! (Prsten)" lock-on!
+        }
+    }
+    s_ldPrevPresent = ld.present;
+}
+
 uint16_t sauronEmberText565() {
     return __builtin_bswap16(s_firePal[205]);
 }
@@ -952,10 +1042,20 @@ bool RadarView::isCurrentlySleeping(const RadarConfig& cfg, const struct tm* tmN
     if (tmNow != nullptr) s_lastSchedState = curSched;
 
     outOverride = s_sleepOverride;
+    if (s_alarmActive) return false; // Eye Alarm ALWAYS wakes the eye immediately!
     if ((int32_t)(s_tempWakeUntilMs - now) > 0) return false;
     if (s_sleepOverride == 1) return true;
     if (s_sleepOverride == 2) return false;
-    return schedSleep;
+    if (schedSleep) return true;
+
+    // Radar Auto-Sleep: if HLK-LD2410B is connected and room is empty for >= ldIdleS seconds, sleep!
+    if (s_ldConnected && cfg.ldAutoSleep && !s_ldPresent && now > 15000UL) {
+        uint32_t emptyMs = now - s_ldLastPresMs;
+        if (emptyMs >= (uint32_t)cfg.ldIdleS * 1000UL) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static const char* sauronSceneLabel(int act, int expr) {
@@ -1252,7 +1352,13 @@ void RadarView::prepareSauronFrame(const RadarConfig& cfg, uint8_t effBright, bo
     float invAgil = 1.0f / agilMul;
 
     // Smooth fire color theme transitions (fixed 0..5 or 6 = random cycling of all 6 colors!)
-    if (cfg.sauronPalette < 6) {
+    if (s_alarmActive) {
+        // Eye Alarm Strobe: rapid crimson-lava (4) <-> ice-blue siren (2) flash at 5 Hz!
+        uint8_t strobePal = ((nowMs / 180U) & 1U) ? 4 : 2;
+        s_palFrom  = strobePal;
+        s_palTo    = strobePal;
+        s_palBlend = 1.0f;
+    } else if (cfg.sauronPalette < 6) {
         if (s_palTo != cfg.sauronPalette) {
             if (s_palBlend >= 0.99f) s_palFrom = s_palTo;
             s_palTo = cfg.sauronPalette;
@@ -1372,7 +1478,18 @@ void RadarView::prepareSauronFrame(const RadarConfig& cfg, uint8_t effBright, bo
     s_rageBoost = 0;
     s_heatExtra = 0;
 
-    if (manualActive) {
+    if (s_alarmActive) {
+        // Terrifying Eye Alarm visuals: dead-center lock, violent tremor, razor needle pupil, blinding flare!
+        float el = nowUs * 1e-6f;
+        stiff = 380.0f; damp = 18.0f;
+        s_gazeTargetX = sinf(el * 38.0f) * 4.5f;
+        s_gazeTargetY = cosf(el * 31.0f) * 3.0f;
+        tgtTop = 1.08f; tgtBot = 1.08f;
+        tgtBrowTilt = sinf(el * 22.0f) * 0.65f;
+        pupilWMod = -6.2f;
+        s_rageBoost = 1;
+        s_heatExtra = ((nowMs / 180U) & 1U) ? 38 : 22;
+    } else if (manualActive) {
         s_gazeTargetX = s_manualX;
         s_gazeTargetY = s_manualY;
         tgtBrowTilt   = constrain(s_manualX * 0.018f, -0.7f, 0.7f);
@@ -1586,7 +1703,27 @@ void RadarView::prepareSauronFrame(const RadarConfig& cfg, uint8_t effBright, bo
 
     // Continuous analog subpixel flame scroll phases
     float userFlameMul = constrain(cfg.flameSpeedPct, (uint8_t)30, (uint8_t)220) * 0.01f;
-    float speedMul = (s_rageBoost ? 1.50f : 1.0f) * userFlameMul;
+    float ldProxMul = 1.0f;
+    if (!s_alarmActive && s_ldConnected && s_ldPresent && cfg.ldReact) {
+        if (s_ldDistCm > 0 && s_ldDistCm < 90) {
+            ldProxMul = 1.48f;
+            s_rageBoost = 1;
+            s_heatExtra = (int16_t)max<int>(s_heatExtra, 18);
+            if (!manualActive && act == 0) {
+                s_gazeTargetX *= 0.25f; // Lock gaze forward when viewer steps very close!
+                s_gazeTargetY *= 0.25f;
+                pupilWMod = min(pupilWMod, -3.5f);
+            }
+        } else if (s_ldDistCm >= 90 && s_ldDistCm < 240) {
+            ldProxMul = 1.15f + (240.0f - s_ldDistCm) * (0.25f / 150.0f);
+        }
+        if (s_ldMoving && s_ldMoveEnergy >= 72) {
+            ldProxMul = max(ldProxMul, 1.55f);
+            s_rageBoost = 1;
+            s_heatExtra = (int16_t)max<int>(s_heatExtra, 22);
+        }
+    }
+    float speedMul = (s_alarmActive ? 2.15f : (s_rageBoost ? 1.50f : 1.0f)) * userFlameMul * ldProxMul;
     s_flamePhase1   = fmodf(s_flamePhase1   + dt * 26.0f * speedMul, 128.0f);
     s_flamePhase2   = fmodf(s_flamePhase2   + dt * 44.0f * speedMul, 128.0f);
     s_flamePhaseRad = fmodf(s_flamePhaseRad + dt * 34.0f * speedMul, 128.0f);

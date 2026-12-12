@@ -50,6 +50,7 @@ Most round-display "eyeball" projects play back pre-rendered MJPEG/GIF loops fro
   - ⚡ *Berserk Predator Frenzy* — high-velocity predatory gaze snaps
 - **📱 Live Smartphone Eye Touchpad & Web UI:** Drag your finger on a virtual flaming eye on your phone/PC and the physical display tracks your finger in real time with critically-damped spring-damper physics + 3D perspective foreshortening!
 - **🌙 Scheduled Night Sleep Mode (`22:00 – 07:00`):** Automatically sleeps at night (choose **Pure Black 0% light** or **10% Smoldering Ember breathing slit**) and wakes up in the morning. Works via NTP or automatic 1-tap smartphone clock sync when completely offline!
+- **📡 Optional 24 GHz mmWave Radar (`HLK-LD2410B`) & 🚨 Eye Alarm:** Plug in an optional `HLK-LD2410B` radar (sees right through 3D-printed PLA/PETG!) for **auto-wake when you enter the room**, **auto-sleep when the room is empty**, **real-time distance/proximity reactions** (tightening slit & faster flames as you approach), and a **stroboscopic Eye Alarm** (`🚨 Oční alarm`) that flashes crimson/ice-blue + `! ALARM !` + Web UI alert on motion!
 - **📶 Zero-Code Built-in Wi-Fi Scanner & Web OTA:** No hardcoded credentials needed. Boots as a portable `Sauron-Eye` hotspot (`http://192.168.4.1`) with a built-in 2.4 GHz Wi-Fi scanner and browser `.bin` firmware updater.
 - **✈️ Bonus 5-in-1 Smart Desk Hub Modes:** Switch anytime (or auto-cycle) between **Eye of Sauron**, **Live ADS-B Aircraft Radar** (real-time planes overhead via `adsb.fi` with runway vectors & sweep), **Closest Flight Cockpit Card**, **3-Day Open-Meteo Weather Station**, **NTP Analog/Digital Ring Clock**, and **System Telemetry**.
 
@@ -120,6 +121,17 @@ esptool.py --chip esp32s3 --port COM14 write_flash 0x0 SauronEye_S3_FullFlash_0x
 | **`RES`** *(RST)* | **`GPIO 14`** | `GPIO 14` *(internal)* | Display Hardware Reset |
 | **`BLK`** *(optional)* | **`GPIO 13`** *(optional)* | `GPIO 2` *(internal PWM)* | PWM Backlight (0% off in Black Sleep!) |
 
+### Option C: Optional 24 GHz mmWave Presence Radar (`HLK-LD2410B`)
+
+Works invisibly **behind 3D-printed PLA/PETG walls** — auto-detected over UART (`256000` baud, 0% impact when not connected!):
+
+| `HLK-LD2410B` Pin | ESP32-C3 SuperMini | ESP32-S3 (`esp32s3_round`) | Note |
+| :--- | :--- | :--- | :--- |
+| **`VCC` (5V)** | **`5V`** *(VBUS)* | **`5V`** *(VBUS)* | ⚠️ Requires **5V** power *(UART pins are 3.3V-safe)* |
+| **`GND`** | **`GND`** | **`GND`** | Common Ground |
+| **`TX`** | **`GPIO 20`** *(RX)* | **`GPIO 4`** *(RX)* | Radar TX → ESP32 RX |
+| **`RX`** | **`GPIO 21`** *(TX)* | **`GPIO 5`** *(TX)* | Radar RX → ESP32 TX |
+
 > [!IMPORTANT]
 > **Hardware tip for 7-pin GC9A01 modules:** Because the LED backlight is hardwired to `3.3V` and the IPS panel uses color inversion (`INVON`), sending `SLPIN (0x10)` or `DISPOFF (0x28)` disables crystal drive and turns the entire screen bright white! Our Night Sleep Mode intentionally keeps the IPS matrix active and drives pure `0x0000` black pixels while throttling CPU refresh to `20 Hz` (`delay(50)`), delivering deep black darkness and cool idle temperatures.
 
@@ -172,6 +184,7 @@ Kompletní firmware **Sauronova oka (~30+ FPS na ESP32-C3, ~45+ FPS dvoujádrov�
 - **🎲 Plynulé náhodné střídání všeho:** Automaticky a plynule prolíná **všech 6 barev ohně** (Mordor, Nazgûl fialová, Modrý plamen, Nekromant zelená, Krvavá láva, Zlatý Maiar), **4 tvary zorničky** (kočičí čepel, dračí kosočtverec, žiletka, démonický ovál), **5 základních nálad** a **8 filmových scén** (*Vidím tě!, Maják Barad-dûr, Dvojitý záškub, Tep Prstenu, Otřes Hory osudu, Dračí škleb, Hypnóza Palantíru, Záchvat vzteku*).
 - **📱 Živý touchpad v mobilu / PC:** Otevři IP adresu oka v prohlížeči a táhni prstem po virtuálním oku — fyzické oko okamžitě sleduje tvůj prst.
 - **🌙 Noční spánek (`22:00 – 07:00`):** Automatické vypnutí do **černého spánku** nebo **dřímajícího uhlíku (10 % žár)** přes noc + tlačítko *Uspat / Probudit teď*. Funguje přes internetový čas (NTP) i offline synchronizací času z mobilu.
+- **📡 Volitelný 24 GHz radar (`HLK-LD2410B`) & 🚨 Oční alarm:** Po připojení čidla (funguje i skrz 3D tištěnou stěnu!) se oko samo probudí při vstupu do místnosti, uspí se v prázdné místnosti, reaguje na vzdálenost a v režimu **Oční alarm** spustí při pohybu stroboskopický poplach (`! ALARM !`) na displeji i ve webovém rozhraní (včetně tlačítka *Test alarmu*).
 - **📶 Nastavení Wi-Fi bez programování:** Při prvním spuštění vytvoří Wi-Fi síť **`Sauron-Eye`** -> otevři **`http://192.168.4.1`**, vyber svou domácí 2.4 GHz Wi-Fi ze skeneru a ulož.
 - **⚡ Nahrání na 1 kliknutí z prohlížeče (automaticky pozná ESP32-C3 i ESP32-S3!):** Připoj desku přes USB-C, otevři **[Web Flasher](https://michame78.github.io/esp32-sauron-eye/)** v Chrome nebo Edge a klikni na **Flash Firmware via USB**.
 

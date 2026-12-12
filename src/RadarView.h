@@ -3,6 +3,7 @@
 #include "AdsbClient.h"
 #include "Config.h"
 #include "DisplayConfig.h"
+#include "LD2410Client.h"
 #include "WeatherClient.h"
 
 class RadarView {
@@ -23,6 +24,9 @@ public:
                               bool holdGaze, bool hasHold, bool triggerBlink, int expr);
     static void sauronAction(int actionId, int autoDirToggle);
     static void sauronSetSleepOverride(int ovr); // 0=Auto, 1=ForceSleep, 2=ForceAwake
+    static void sauronUpdateRadar(const RadarConfig& cfg, const LD2410State& ld, const struct tm* tmNow);
+    static void sauronTriggerAlarm(bool active, const struct tm* tmNow);
+    static void sauronGetAlarmInfo(bool& outActive, uint32_t& outCount, const char*& outLastTime);
     static bool isCurrentlySleeping(const RadarConfig& cfg, const struct tm* tmNow, int& outOverride);
     static void sauronGetInfo(int& outExpr, int& outAction, bool& outAutoDir, const char*& outLabel,
                               uint8_t& outLivePal, uint8_t& outLivePup);

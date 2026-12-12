@@ -173,6 +173,30 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
             </div>
           </div>
         </div>
+
+        <div style="margin-top:12px;padding:10px 12px;background:var(--card2);border:1px solid #4d1b1b;border-radius:10px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <span style="font-weight:700;color:#ff8a8a">📡 24 GHz Radar (HLK-LD2410B) &amp; 🚨 Oční alarm</span>
+            <span class="badge" id="ldState">⚪ Čidlo nepřipojeno</span>
+          </div>
+          <div id="alarmBanner" style="display:none;margin-bottom:8px;padding:8px 12px;border-radius:8px;background:#7f0000;color:#fff;font-weight:700;text-align:center;border:1px solid #ff4444">
+            🚨 OČNÍ ALARM AKTIVNÍ! Detekován pohyb!
+          </div>
+          <div class="checks" style="margin-top:0;margin-bottom:8px">
+            <label class="chk" style="color:#ff9999;font-weight:700"><input type="checkbox" id="ldAlarm" onchange="saveSauronOpts()"> 🚨 Zapnout Oční alarm (poplach při pohybu)</label>
+            <label class="chk"><input type="checkbox" id="ldReact" onchange="saveSauronOpts()"> 👁️ Reakce oka na vzdálenost</label>
+            <label class="chk"><input type="checkbox" id="ldAutoSleep" onchange="saveSauronOpts()"> 💤 Auto-spánek v prázdné místnosti</label>
+          </div>
+          <div class="grid">
+            <div><label>Dosah alarmu (cm)</label><input type="number" id="ldAlarmCm" min="30" max="500" step="10" value="180" onchange="saveSauronOpts()"></div>
+            <div><label>Uspat po prázdnu (s)</label><input type="number" id="ldIdleS" min="15" max="1800" step="15" value="120" onchange="saveSauronOpts()"></div>
+            <div style="display:flex;gap:6px;align-items:end">
+              <button class="ebtn" type="button" style="flex:1;border-color:#a82020;color:#ff9999" onclick="triggerAlarm(1)">🚨 Test alarmu</button>
+              <button class="ebtn" type="button" style="flex:1" onclick="triggerAlarm(0)">🔕 Ztišit</button>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:.78rem;color:var(--dim)" id="alarmMeta">Poplachů: 0 • Poslední: —</div>
+        </div>
       </div>
     </div>
   </div>
@@ -351,6 +375,10 @@ async function toggleQuickSleep() {
   await fetch('/api/sauron?sleepovr=' + targetOvr);
   loadStatus();
 }
+async function triggerAlarm(on) {
+  await fetch('/api/sauron?alarm=' + (on ? 1 : 0));
+  loadStatus();
+}
 async function syncTimeNow() {
   const ep = Math.floor(Date.now() / 1000);
   await fetch('/api/time?epoch=' + ep);
@@ -369,7 +397,12 @@ async function saveSauronOpts() {
     slpEn: document.getElementById('slpEn').checked ? '1' : '0',
     slpSt: document.getElementById('slpSt').value,
     slpEnH: document.getElementById('slpEnH').value,
-    slpSty: document.getElementById('slpSty').value
+    slpSty: document.getElementById('slpSty').value,
+    ldAlarm: document.getElementById('ldAlarm').checked ? '1' : '0',
+    ldAlarmCm: document.getElementById('ldAlarmCm').value,
+    ldReact: document.getElementById('ldReact').checked ? '1' : '0',
+    ldAutoSleep: document.getElementById('ldAutoSleep').checked ? '1' : '0',
+    ldIdleS: document.getElementById('ldIdleS').value
   });
   await fetch('/api/config', { method:'POST', body });
   loadStatus();
@@ -470,6 +503,20 @@ async function loadStatus() {
       document.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('active', Number(b.dataset.a) === d.sauron.act));
       document.querySelectorAll('[data-e]').forEach(b => b.classList.toggle('active', d.sauron.act === 0 && Number(b.dataset.e) === d.sauron.expr));
     }
+    if (d.radar24) {
+      const ldEl = document.getElementById('ldState');
+      if (!d.radar24.connected) {
+        ldEl.textContent = '⚪ Čidlo nepřipojeno (volitelné)';
+      } else if (d.radar24.moving) {
+        ldEl.textContent = `🔴 Pohyb ${d.radar24.distCm} cm (energie ${d.radar24.moveEnergy})`;
+      } else if (d.radar24.present) {
+        ldEl.textContent = `🟢 Přítomnost ${d.radar24.distCm} cm (klid ${d.radar24.statEnergy})`;
+      } else {
+        ldEl.textContent = '🟡 Připojeno • Místnost prázdná';
+      }
+      document.getElementById('alarmBanner').style.display = d.radar24.alarmActive ? 'block' : 'none';
+      document.getElementById('alarmMeta').textContent = `Poplachů: ${d.radar24.alarmCount} • Poslední: ${d.radar24.lastAlarm}`;
+    }
     if (d.weather && d.weather.valid) {
       document.getElementById('wxTemp').textContent = `${d.weather.tempC.toFixed(1)} °C`;
       document.getElementById('wxSub').textContent =
@@ -516,6 +563,11 @@ async function loadStatus() {
       document.getElementById('slpSt').value = d.config.slpSt;
       document.getElementById('slpEnH').value = d.config.slpEnH;
       document.getElementById('slpSty').value = d.config.slpSty;
+      document.getElementById('ldAlarm').checked = !!d.config.ldAlarm;
+      document.getElementById('ldAlarmCm').value = d.config.ldAlarmCm || 180;
+      document.getElementById('ldReact').checked = d.config.ldReact !== false;
+      document.getElementById('ldAutoSleep').checked = d.config.ldAutoSleep !== false;
+      document.getElementById('ldIdleS').value = d.config.ldIdleS || 120;
       document.getElementById('lat').dataset.loaded = '1';
     }
   } catch (e) {}
@@ -640,6 +692,11 @@ void WebPortal::handleStatus() {
     c["sPupSc"]        = _cfg->pupilScalePct;
     c["sAgil"]         = _cfg->agilityPct;
     c["sClk"]          = _cfg->sauronClock;
+    c["ldReact"]       = _cfg->ldReact;
+    c["ldAutoSleep"]   = _cfg->ldAutoSleep;
+    c["ldIdleS"]       = _cfg->ldIdleS;
+    c["ldAlarm"]       = _cfg->ldAlarm;
+    c["ldAlarmCm"]     = _cfg->ldAlarmCm;
 
     JsonObject w = doc["weather"].to<JsonObject>();
     w["valid"]       = _weather->valid;
@@ -703,6 +760,22 @@ void WebPortal::handleStatus() {
     sObj["timeValid"] = timeValid;
     sObj["timeStr"]   = tBuf;
 
+    bool almAct = false;
+    uint32_t almCnt = 0;
+    const char* almLast = "—";
+    RadarView::sauronGetAlarmInfo(almAct, almCnt, almLast);
+    JsonObject r24 = doc["radar24"].to<JsonObject>();
+    r24["connected"]   = _ld ? _ld->connected : false;
+    r24["present"]     = _ld ? _ld->present : false;
+    r24["moving"]      = _ld ? _ld->moving : false;
+    r24["stationary"]  = _ld ? _ld->stationary : false;
+    r24["distCm"]      = _ld ? _ld->detectDistCm : 0;
+    r24["moveEnergy"]  = _ld ? _ld->moveEnergy : 0;
+    r24["statEnergy"]  = _ld ? _ld->statEnergy : 0;
+    r24["alarmActive"] = almAct;
+    r24["alarmCount"]  = almCnt;
+    r24["lastAlarm"]   = almLast;
+
     bool isSta = (WiFi.status() == WL_CONNECTED);
     JsonObject wInfo = doc["wifi"].to<JsonObject>();
     wInfo["sta"]       = isSta;
@@ -740,6 +813,11 @@ void WebPortal::handleSaveConfig() {
     if (_server.hasArg("sPupSc"))       _cfg->pupilScalePct = constrain(_server.arg("sPupSc").toInt(), 50, 180);
     if (_server.hasArg("sAgil"))        _cfg->agilityPct    = constrain(_server.arg("sAgil").toInt(), 30, 200);
     if (_server.hasArg("sClk"))         _cfg->sauronClock   = (_server.arg("sClk") == "1");
+    if (_server.hasArg("ldReact"))      _cfg->ldReact       = (_server.arg("ldReact") == "1");
+    if (_server.hasArg("ldAutoSleep"))  _cfg->ldAutoSleep   = (_server.arg("ldAutoSleep") == "1");
+    if (_server.hasArg("ldIdleS"))      _cfg->ldIdleS       = constrain(_server.arg("ldIdleS").toInt(), 15, 1800);
+    if (_server.hasArg("ldAlarm"))      _cfg->ldAlarm       = (_server.arg("ldAlarm") == "1");
+    if (_server.hasArg("ldAlarmCm"))    _cfg->ldAlarmCm     = constrain(_server.arg("ldAlarmCm").toInt(), 30, 500);
     if (_cfg->cycleMask == 0) _cfg->cycleMask = 0x3F;
     RadarConfig copy = *_cfg;
     if (_mutex) xSemaphoreGive(_mutex);
@@ -794,6 +872,14 @@ void WebPortal::handleSauron() {
     }
     if (_server.hasArg("sleepovr")) {
         RadarView::sauronSetSleepOverride(_server.arg("sleepovr").toInt());
+        if (_onConfigChanged) _onConfigChanged();
+    }
+    if (_server.hasArg("alarm")) {
+        time_t nowEp = time(nullptr);
+        struct tm tmLocal;
+        bool tv = (nowEp > 1700000000L);
+        if (tv) localtime_r(&nowEp, &tmLocal);
+        RadarView::sauronTriggerAlarm(_server.arg("alarm").toInt() != 0, tv ? &tmLocal : nullptr);
         if (_onConfigChanged) _onConfigChanged();
     }
     _server.send(200, "application/json", "{\"ok\":true}");
