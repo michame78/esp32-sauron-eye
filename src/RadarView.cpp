@@ -223,6 +223,11 @@ void RadarView::drawJetSilhouette(int16_t px, int16_t py, float trackDeg, float 
 static uint32_t s_accCpuUs = 0;
 static uint32_t s_accDmaUs = 0;
 static volatile bool s_alarmActive = false;
+static bool     s_ldConnected    = false;
+static bool     s_ldPresent      = false;
+static bool     s_ldMoving       = false;
+static uint16_t s_ldDistCm       = 0;
+static uint8_t  s_ldMoveEnergy   = 0;
 
 void RadarView::renderBlackSleep() {
     if (!_tft) return;
@@ -282,18 +287,58 @@ void RadarView::renderFrame(const RadarConfig& cfg, const AdsbState& adsb,
                     sp.setTextColor(ringCol);
                     sp.drawString("! ALARM !", CX, 220 - y0);
                 }
-            } else if (cfg.sauronClock && !sleeping && tmNow && y0 == 200) {
-                char hm[8];
-                snprintf(hm, sizeof(hm), "%02d:%02d", tmNow->tm_hour, tmNow->tm_min);
-                sp.setFont(&fonts::Font2);
-                sp.setTextSize(1);
-                sp.setTextDatum(lgfx::middle_center);
-                sp.setTextColor(0x0000);
-                sp.drawString(hm, CX + 1, 221 - y0);
-                // Convert swap565 palette entry back to host RGB565 for LGFX setTextColor
-                extern uint16_t sauronEmberText565();
-                sp.setTextColor(sauronEmberText565());
-                sp.drawString(hm, CX, 220 - y0);
+            } else {
+                if (cfg.sauronClock && !sleeping && tmNow && y0 == 200) {
+                    char hm[8];
+                    snprintf(hm, sizeof(hm), "%02d:%02d", tmNow->tm_hour, tmNow->tm_min);
+                    sp.setFont(&fonts::Font2);
+                    sp.setTextSize(1);
+                    sp.setTextDatum(lgfx::middle_center);
+                    sp.setTextColor(0x0000);
+                    sp.drawString(hm, CX + 1, 217 - y0);
+                    extern uint16_t sauronEmberText565();
+                    sp.setTextColor(sauronEmberText565());
+                    sp.drawString(hm, CX, 216 - y0);
+                }
+
+                // Subtle radar presence / proximity / armed-alarm HUD indicator (0=off, 1=ember dot, 2=proximity arc)
+                if (!sleeping && cfg.ldHud > 0) {
+                    uint32_t ms = millis();
+                    // Top rim subtle 2px ruby dot when Eye Alarm is armed
+                    if (y0 == 0 && cfg.ldAlarm) {
+                        uint8_t pulse = 135 + (uint8_t)(85.0f * (0.5f + 0.5f * sinf(ms * 0.003f)));
+                        uint16_t ruby = lgfx::color565(pulse, 12, 18);
+                        sp.fillCircle(CX, 10 - y0, 2, ruby);
+                    }
+                    // Bottom rim subtle presence / proximity indicator when HLK-LD2410B detects someone
+                    if (y0 == 200 && s_ldConnected && s_ldPresent) {
+                        if (cfg.ldHud == 1) {
+                            // Mode 1: Subtle breathing ember dot (stationary) -> bright pulsing gold-white dot (moving)
+                            float breath = 0.5f + 0.5f * sinf(ms * (s_ldMoving ? 0.011f : 0.0028f));
+                            if (s_ldMoving) {
+                                uint8_t e = constrain((int)s_ldMoveEnergy, 30, 100);
+                                uint8_t r = 255;
+                                uint8_t g = (uint8_t)(145 + (e * 105) / 100 * breath);
+                                uint8_t b = (uint8_t)(30 + (e * 130) / 100 * breath);
+                                sp.fillCircle(CX, 230 - y0, 4, lgfx::color565(130, 45, 0));
+                                sp.fillCircle(CX, 230 - y0, 3, lgfx::color565(r, g, b));
+                            } else {
+                                uint8_t r = (uint8_t)(110 + 95 * breath);
+                                uint8_t g = (uint8_t)(35 + 45 * breath);
+                                sp.fillCircle(CX, 230 - y0, 2, lgfx::color565(r, g, 4));
+                            }
+                        } else if (cfg.ldHud == 2) {
+                            // Mode 2: Sleek 2px proximity arc along bottom bezel (r = 116..118)
+                            int dCm = constrain((int)s_ldDistCm, 30, 400);
+                            float prox = 1.0f - (float)(dCm - 30) / 370.0f; // 0.0 far .. 1.0 close
+                            float halfSpan = 8.0f + prox * 34.0f;          // 16..84 deg arc
+                            uint16_t arcCol = s_ldMoving
+                                ? lgfx::color565(255, (uint8_t)(140 + 110 * prox), (uint8_t)(20 + 140 * prox))
+                                : lgfx::color565((uint8_t)(150 + 90 * prox), (uint8_t)(65 + 75 * prox), 8);
+                            sp.drawArc(CX, CY - y0, 118, 116, 90.0f - halfSpan, 90.0f + halfSpan, arcCol);
+                        }
+                    }
+                }
             }
             uint32_t td = micros();
             s_accCpuUs += (td - tc);
@@ -946,12 +991,7 @@ static uint32_t          s_nextDirectorMs = 9000;
 static int               s_lastAutoScene  = -1;
 
 // HLK-LD2410B 24 GHz mmWave Radar live interaction & Eye Alarm state
-static bool              s_ldConnected    = false;
-static bool              s_ldPresent      = false;
 static bool              s_ldPrevPresent  = false;
-static bool              s_ldMoving       = false;
-static uint16_t          s_ldDistCm       = 0;
-static uint8_t           s_ldMoveEnergy   = 0;
 static uint32_t          s_ldLastPresMs   = 0;
 static volatile uint32_t s_alarmUntilMs   = 0;
 static uint32_t          s_alarmCount     = 0;

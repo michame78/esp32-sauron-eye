@@ -190,6 +190,14 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
           <div class="grid">
             <div><label>Dosah alarmu (cm)</label><input type="number" id="ldAlarmCm" min="30" max="500" step="10" value="180" onchange="saveSauronOpts()"></div>
             <div><label>Uspat po prázdnu (s)</label><input type="number" id="ldIdleS" min="15" max="1800" step="15" value="120" onchange="saveSauronOpts()"></div>
+            <div>
+              <label>Indikátor detekce na displeji</label>
+              <select id="ldHud" onchange="saveSauronOpts()">
+                <option value="1">🔥 Nenápadná tečka (+ kontrolka alarmu)</option>
+                <option value="2">🌙 Oblouk vzdálenosti po okraji</option>
+                <option value="0">Vypnuto</option>
+              </select>
+            </div>
             <div style="display:flex;gap:6px;align-items:end">
               <button class="ebtn" type="button" style="flex:1;border-color:#a82020;color:#ff9999" onclick="triggerAlarm(1)">🚨 Test alarmu</button>
               <button class="ebtn" type="button" style="flex:1" onclick="triggerAlarm(0)">🔕 Ztišit</button>
@@ -402,7 +410,8 @@ async function saveSauronOpts() {
     ldAlarmCm: document.getElementById('ldAlarmCm').value,
     ldReact: document.getElementById('ldReact').checked ? '1' : '0',
     ldAutoSleep: document.getElementById('ldAutoSleep').checked ? '1' : '0',
-    ldIdleS: document.getElementById('ldIdleS').value
+    ldIdleS: document.getElementById('ldIdleS').value,
+    ldHud: document.getElementById('ldHud').value
   });
   await fetch('/api/config', { method:'POST', body });
   loadStatus();
@@ -568,6 +577,7 @@ async function loadStatus() {
       document.getElementById('ldReact').checked = d.config.ldReact !== false;
       document.getElementById('ldAutoSleep').checked = d.config.ldAutoSleep !== false;
       document.getElementById('ldIdleS').value = d.config.ldIdleS || 120;
+      document.getElementById('ldHud').value = (typeof d.config.ldHud === 'number') ? d.config.ldHud : 1;
       document.getElementById('lat').dataset.loaded = '1';
     }
   } catch (e) {}
@@ -697,6 +707,7 @@ void WebPortal::handleStatus() {
     c["ldIdleS"]       = _cfg->ldIdleS;
     c["ldAlarm"]       = _cfg->ldAlarm;
     c["ldAlarmCm"]     = _cfg->ldAlarmCm;
+    c["ldHud"]         = _cfg->ldHud;
 
     JsonObject w = doc["weather"].to<JsonObject>();
     w["valid"]       = _weather->valid;
@@ -818,6 +829,7 @@ void WebPortal::handleSaveConfig() {
     if (_server.hasArg("ldIdleS"))      _cfg->ldIdleS       = constrain(_server.arg("ldIdleS").toInt(), 15, 1800);
     if (_server.hasArg("ldAlarm"))      _cfg->ldAlarm       = (_server.arg("ldAlarm") == "1");
     if (_server.hasArg("ldAlarmCm"))    _cfg->ldAlarmCm     = constrain(_server.arg("ldAlarmCm").toInt(), 30, 500);
+    if (_server.hasArg("ldHud"))        _cfg->ldHud         = constrain(_server.arg("ldHud").toInt(), 0, 2);
     if (_cfg->cycleMask == 0) _cfg->cycleMask = 0x3F;
     RadarConfig copy = *_cfg;
     if (_mutex) xSemaphoreGive(_mutex);

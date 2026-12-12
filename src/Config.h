@@ -64,6 +64,7 @@ struct RadarConfig {
     uint16_t ldIdleS       = 120;       // Seconds of empty room before sleeping (15..1800)
     bool     ldAlarm       = false;     // "Eye Alarm" strobe & alert on motion detection
     uint16_t ldAlarmCm     = 180;       // Alarm trigger range in cm (30..500)
+    uint8_t  ldHud         = 1;         // 0=off, 1=subtle ember dot + armed ruby dot, 2=bottom proximity arc
 
     // Built-in Wi-Fi credentials (empty = launches "Sauron-Eye" AP at 192.168.4.1 for easy Web setup)
     char     wifiSsid[33]  = DEFAULT_WIFI_SSID;
@@ -113,6 +114,7 @@ inline void loadRadarConfig(RadarConfig& cfg) {
         cfg.ldIdleS       = constrain(prefs.getUShort("ldIdl", cfg.ldIdleS), (uint16_t)15, (uint16_t)1800);
         cfg.ldAlarm       = prefs.getBool("ldAlm", cfg.ldAlarm);
         cfg.ldAlarmCm     = constrain(prefs.getUShort("ldACm", cfg.ldAlarmCm), (uint16_t)30, (uint16_t)500);
+        cfg.ldHud         = prefs.getUChar("ldHud", cfg.ldHud) % 3;
         String ss = prefs.getString("wSsid", cfg.wifiSsid);
         String pw = prefs.getString("wPass", cfg.wifiPass);
         if (ss.length() > 0) {
@@ -158,6 +160,7 @@ inline void saveRadarConfig(const RadarConfig& cfg) {
         prefs.putUShort("ldIdl", cfg.ldIdleS);
         prefs.putBool("ldAlm", cfg.ldAlarm);
         prefs.putUShort("ldACm", cfg.ldAlarmCm);
+        prefs.putUChar("ldHud", cfg.ldHud);
         prefs.putString("wSsid", cfg.wifiSsid);
         prefs.putString("wPass", cfg.wifiPass);
         prefs.end();
